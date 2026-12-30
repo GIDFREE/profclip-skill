@@ -27,7 +27,7 @@ SLIDE_SHOTS = ('corner', 'third', 'side', 'inside', 'zoom')
 # the rotation of each style (an entry may repeat to make it more frequent); the first lecturer shot opens the video
 SHOT_STYLES = {
     'classic': dict(talk=['full', 'american'], slide=['side']),
-    'varied': dict(talk=['medium', 'american', 'full', 'medium'], slide=['side']),
+    'varied': dict(talk=['medium', 'full', 'closeup', 'american', 'medium', 'near'], slide=['side']),
     'dynamic': dict(talk=['medium', 'american', 'near', 'full'], slide=['side', 'inside', 'side', 'third']),
     'calm': dict(talk=['full', 'american'], slide=['side']),
 }
@@ -84,6 +84,14 @@ def _run(cmd):
 
 
 # ---------- timeline ----------
+def _cuts(edl):
+    out, acc = [], 0.0
+    for i, (a, b) in enumerate(merge_segs(edl['segs'])):
+        if i: out.append(acc)
+        acc += b - a
+    return out
+
+
 def merge_segs(segs):
     """Join segments that are contiguous in the source; what is left between them is a real cut."""
     out = []
@@ -101,6 +109,10 @@ def talk_framing(edl, name, top=HEADROOM):
     px, py, pw, ph = edl.get('person') or (.35, .06, .3, .9); k = edl.get('key')
     w = k.get('waist') if isinstance(k, dict) else None
     w = min(1.0, max(.3, (float(w) - py) / ph)) if w else .52           # the waist, as a share of the lecturer
+    cut = float(k.get('cut', 1.0)) if isinstance(k, dict) else 1.0
+    if py + ph < .97 * cut and not (isinstance(k, dict) and k.get('waist_asked')):
+        w = min(w, .55)        # the whole lecturer is seen (standing or seated): the belt is never lower than this. The
+                               # measure from the head's width overshoots with long hair or a hand at the head
     if w > .85 and reach_floor(edl, top): w = 1.0                       # filmed from about the waist: the whole of it
     v = {'medium': w, 'near': w * TALK_SHOTS['near'], 'closeup': w * TALK_SHOTS['closeup']}.get(name) or max(w, TALK_SHOTS.get(name, .72))
     f = (1 - top - (.03 if v >= 1 and w < .97 else 0)) / max(.15, ph * v)
@@ -218,7 +230,7 @@ def plan_shots(edl):
         if any('box' not in s for s in edl['slides']): zoom.measure(edl['slides'])
         edl['slides_most'] = True; edl['pauses'] = pauses
         shots = zoom.plan(edl, total, cuts, pauses, starts, _Rot(talk), _Rot(slide))
-    shots = force_shots(shots, edl.get('forced_shots') or [], cutset, slide_at if has_slides else None, total)
+    shots = force_shots(shots, edl.get('forced_shots') or [], cutset, slide_at if has_slides else None, total, pauses)
     shots = fix_jumps(shots, cutset, rot)
     edl['pauses'] = pauses
     if pauses: shots = between_sentences(shots, cutset, pauses, edl)
@@ -247,11 +259,15 @@ def between_sentences(shots, cutset, pauses, edl, reach=3.0, least=1.2):
     return out
 
 
-def force_shots(shots, forced, cutset, slide_at, total):
+def force_shots(shots, forced, cutset, slide_at, total, pauses=()):
     """Lay the shots asked for by hand over the plan. A forced shot stops at the next real cut, so the cut is still
-    hidden by a change of shot."""
+    hidden by a change of shot. It starts and ends between sentences: at the nearest pause (2.5 seconds at most)."""
+    def at_pause(t, lo, hi):
+        near = sorted((p for p in pauses if lo <= p <= hi and abs(p - t) <= 2.5), key=lambda p: abs(p - t))
+        return near[0] if near else t
     for f_i, f in sorted(enumerate(forced), key=lambda x: x[1]['t0']):
         name = f['shot']; a = max(0.0, float(f['t0'])); b = min(total, float(f['t1']))
+        a = at_pause(a, 0.0, b - 1.5); b = at_pause(b, a + 2.0, total)
         if name != 'zoom': b = min([b] + [c for c in cutset if a + .5 < c < b])      # (the lecturer is not seen in a zoom)
         nc = min([c for c in cutset if c >= b - 1e-3] + [total])
         if nc - b < 1.0: b = nc                              # no flash of the old shot before the next cut
@@ -290,6 +306,20 @@ def inserts_at_pauses(inserts, pauses, total, reach=2.5):
         near = sorted((p for p in pauses if abs(p - x['t0']) <= reach and p + (x['t1'] - x['t0']) <= total), key=lambda p: abs(p - x['t0']))
         if near and abs(near[0] - x['t0']) > .05:
             d = near[0] - x['t0']; x['t0'] = round(x['t0'] + d, 3); x['t1'] = round(x['t1'] + d, 3)
+        # and goes back to the lecturer between sentences too: its end moves to a pause, rather earlier (a card video
+        # runs only about a second past its slot) and never shorter than 3 seconds
+        end = sorted((p for p in pauses if x['t0'] + 3 <= p <= total and -reach - 1 <= p - x['t1'] <= 1.0),
+                     key=lambda p: abs(p - x['t1']) + (.5 if p > x['t1'] else 0))
+        if end and abs(end[0] - x['t1']) > .05: x['t1'] = round(end[0], 3)
+
+
+def insert_edges_mid_sentence(inserts, pauses, cutset, total):
+    """How many starts and ends of cards and pictures fall inside a sentence (not at a pause or a cut)."""
+    n = 0
+    for x in inserts or []:
+        for t in (x.get('t0', 0), x.get('t1', 0)):
+            if .5 < t < total - .5 and not any(abs(t - p) < .3 for p in pauses) and not any(abs(t - c) < .05 for c in cutset): n += 1
+    return n
 
 
 def add_inserts(shots, inserts):
@@ -318,7 +348,14 @@ def add_inserts(shots, inserts):
             m = out[k - 1]; out[k - 1] = (m[0], x[1]) + m[2:]; inserts[m[3]]['t1'] = x[1]; out[k] = None
         elif k + 1 < len(out) and out[k + 1][2] == 'media':
             m = out[k + 1]; out[k + 1] = (x[0], m[1]) + m[2:]; inserts[m[3]]['t0'] = x[0]; out[k] = None
-    return [x for x in out if x]
+    out = [x for x in out if x]
+    for k in range(len(out) - 1, 0, -1):                    # never a flash: anything shorter than half a second joins
+        x = out[k]                                           # the shot before it
+        if x[1] - x[0] < .5:
+            m = out[k - 1]; out[k - 1] = (m[0], x[1]) + tuple(m[2:])
+            if m[2] == 'media': inserts[m[3]]['t1'] = x[1]
+            del out[k]
+    return out
 
 
 def absorb_slivers(edl, shots, max_len=1.2, spare=.95):
@@ -979,7 +1016,27 @@ def logo_specs(theme, W, H):
     elif isinstance(u, str) and u: add({'on_light': u}, theme.get('university_logo_corner') or 'tr', theme.get('university_logo_size') or .12)
     lg = theme.get('logo')
     if lg: add({'on_light': lg} if isinstance(lg, str) else lg, theme.get('logo_corner') or 'tl', theme.get('logo_size') or .11)
+    if len(out) == 2 and u and not theme.get('university_logo_size_fixed'):
+        # the university's circles appear in both logos (the Dekanat logo carries them too): the same size on screen
+        (c0, w0, h0, f0), (c1, w1, h1, f1) = out
+        e0, e1 = emblem_share(next(iter(f0.values()))), emblem_share(next(iter(f1.values())))
+        if e0 and e1:
+            w = max(int(w0 * (h1 * e1) / max(1, h0 * e0)), int(100 * W / 1920)) // 2 * 2
+            out[0] = (c0, w, int(w * h0 / w0) // 2 * 2, f0)
     return out
+
+
+def emblem_share(png):
+    """The height of a logo's top row of marks (the university's circles) as a share of the whole logo, or None."""
+    from PIL import Image
+    try:
+        a = np.asarray(Image.open(png).convert('RGBA'))[:, :, 3] > 40
+        rows = np.where(a.any(1))[0]
+        if not len(rows): return None
+        gaps = np.where(np.diff(rows) > max(3, a.shape[0] // 100))[0]
+        end = rows[gaps[0]] if len(gaps) else rows[-1]
+        return (end - rows[0] + 1) / a.shape[0]
+    except Exception: return None
 
 
 def corner_is_dark(png, corner, lw, lh, W, H):
@@ -1071,6 +1128,8 @@ def render_main(edl, out, W=1920, H=1080, crf=21, preset='medium', workdir=None,
     wd = workdir or os.path.join(os.path.dirname(os.path.abspath(out)), '_work'); os.makedirs(wd, exist_ok=True)
     shots, total = plan_shots(edl)
     inserts_at_pauses(edl.get('inserts'), edl.get('pauses') or [], total)
+    edl['mid_sentence'] = edl.get('mid_sentence', 0) + insert_edges_mid_sentence(
+        edl.get('inserts'), edl.get('pauses') or [], {round(c, 3) for c in _cuts(edl)}, total)
     shots = split_cards(edl, absorb_slivers(edl, add_inserts(shots, edl.get('inserts'))))
     import zoom
     ends = []

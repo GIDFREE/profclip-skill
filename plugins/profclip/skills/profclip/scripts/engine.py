@@ -461,7 +461,7 @@ def build_edl(src, slides=None, srt=None, layout='auto', title=None, cut=True, c
     is_green, key, bbox, gfrac = green_stats(src, info, bars)
     if is_green: adjust_key(key, ov.get('key'))                  # the lecturer's adjustments (settings "key")
     if is_green and asked_person(ov):                             # the lecturer's place set by hand: the waist goes with it
-        bbox = asked_person(ov); key['waist'] = _asked_waist(ov, bbox)
+        bbox = asked_person(ov); key['waist'] = _asked_waist(ov, bbox); key['waist_asked'] = 'waist' in ov
     garbage = (key['garbage'] + [list(g) for g in ov.get('garbage') or []]) if is_green else []
     if is_green and key['quality'] == 'weak': notes0.append('the screen is close to the lecturer\'s colours: look at the edges of the hair and clothes')
     face = None if is_green else detect_face(src, info, bars)

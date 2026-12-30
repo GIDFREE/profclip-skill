@@ -39,6 +39,14 @@ main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-templ
 .ans{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ans button{height:36px;min-height:0;font-size:14px;border-color:var(--sky);background:var(--skyl)}
 .thumb{max-width:220px;border-radius:6px;border:1px solid var(--line);margin-top:6px;cursor:zoom-in;display:block}
+#working{flex:none;margin:10px 18px 0;padding:10px 14px;border-radius:10px;background:#eaf7ee;color:#000;font-size:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#working b{font-weight:700}#working #wtime{margin-right:auto;color:var(--soft);font-variant-numeric:tabular-nums}
+#working small{color:var(--soft);font-size:13px;flex-basis:100%;padding-right:22px}
+#working #wstep:not(:empty)::before{content:'· '}
+#working .dots::after{content:'';animation:dots 1.5s steps(4) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+#working i{flex:none;width:12px;height:12px;border-radius:50%;background:#2a9d4b;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
 #ask{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
 #send{height:64px}
 textarea{font-family:inherit;font-size:16px;line-height:1.4;resize:none;height:64px;padding:10px 12px;border:1px solid #bbb;border-radius:8px}
@@ -69,6 +77,7 @@ textarea{font-family:inherit;font-size:16px;line-height:1.4;resize:none;height:6
   <section id="chat">
     <div id="prog"><span id="phead"></span><div class="bar"><i id="pbar"></i></div></div>
     <div id="log" aria-live="polite"></div>
+    <div id="working" hidden><i></i><b>Claude עובד<span class="dots"></span></b><span id="wstep"></span><span id="wtime" dir="ltr"></span><small>אפשר לכתוב בינתיים, וההודעה תגיע אליו.</small></div>
     <form id="ask">
       <textarea id="text" placeholder="כתבו כאן מה לעשות, למשל: ערוך את הצילומים לסרטון הרצאה מוגמר"></textarea>
       <button class="p" id="send" type="submit">שליחה</button>
@@ -106,7 +115,9 @@ function addPic(p,name){const box=$('pics');box.querySelector('.empty')?.remove(
   if(box.querySelector(`img[data-p="${CSS.escape(p)}"]`)){showPic(p,name);return}
   const i=document.createElement('img');i.src=fileUrl(p);i.alt=name;i.dataset.p=p;i.title=name;i.onclick=()=>showPic(p,name);box.prepend(i);showPic(p,name)}
 function setFilm(p){$('film').hidden=false;const v=$('video');if(v.dataset.p!==p){v.dataset.p=p;v.src=fileUrl(p)}$('reveal').hidden=false}
-function setBusy(on){busy=on;$('send').textContent=on?'שליחה (Claude עובד)':'שליחה'}
+let busySince=0;function setBusy(on){if(on&&!busy)busySince=Date.now();busy=on;$('working').hidden=!on;tick()}
+function tick(){if(!busy)return;const t=Math.floor((Date.now()-busySince)/1000);$('wtime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+setInterval(tick,1000);
 function handle(e){
   if(e.kind==='me')add('me',esc(e.text));
   else if(e.kind==='claude'){const d=add('cl',md(e.text));
@@ -127,6 +138,7 @@ async function poll(){try{const s=await (await fetch('/api/state')).json();
   $('ver').textContent=s.version;$('noclaude').hidden=s.claude;
   const p=s.progress||{},on=p.kind==='work';$('prog').classList.toggle('on',on||p.kind==='waiting');
   $('phead').textContent=p.kind==='waiting'?'ProfClip מחכה לתשובה שלכם':(p.head||'')+(p.left?` · נשארו בערך ${Math.round(p.left/60)} דקות`:'');
+  $('wstep').textContent=on?(p.head||''):'';
   $('pbar').style.width=(on&&p.frac!=null?Math.round(p.frac*100):0)+'%';
   if(s.film)setFilm(s.film)}catch(e){}setTimeout(poll,2000)}
 for(const t of CHIPS){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);$('chips').appendChild(b)}

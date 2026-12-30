@@ -57,7 +57,7 @@ IMAGE = ('.png', '.jpg', '.jpeg', '.webp', '.bmp')
 MEDIA_DIRS = ('media', 'חומרי גלם', 'raw', 'assets', 'broll', 'b-roll')
 REF_DIRS = ('references', 'reference', 'brand', 'מיתוג')
 OUT_NAME = 'lecture_final'                                # older layout
-VERSION = '0.9.14'
+VERSION = '0.9.15'
 PC, SETTINGS, VERSIONS, CARDS, WORK = 'ProfClip', 'הגדרות.json', 'גרסאות קודמות', 'גרפיקות', 'עבודה'
 FINAL = 'הרצאה ערוכה'
 ASSETS = os.path.join(os.path.dirname(HERE), 'assets')
@@ -717,7 +717,7 @@ def framing(src, st, out):
     if not green: return dict(green=False)
     asked = engine.asked_person(st); person = asked or person
     engine.adjust_key(key, st.get('key'))                     # the same key adjustments as the edit (clear_around, lo, hi)
-    if asked: key['waist'] = engine._asked_waist(st, asked)
+    if asked: key['waist'] = engine._asked_waist(st, asked); key['waist_asked'] = 'waist' in st
     edl = dict(source=src, info=info, key=key, person=person, garbage=key['garbage'] + [list(g) for g in st.get('garbage') or []],
                segs=[dict(a=0, b=info['dur'], flip=False)], shots_cfg=dict(style=st.get('shot_style') or 'varied',
                allowed=st.get('shots') or [], max_upscale=float(st.get('max_upscale') or 1.6)), theme=dict(background='clean'))

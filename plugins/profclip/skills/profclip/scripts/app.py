@@ -21,6 +21,9 @@ import project, window
 
 TOOLS = 'Bash PowerShell Read Write Edit Glob Grep WebFetch TodoWrite'   # on Windows Claude Code runs commands with PowerShell
 RULES = """You are running inside the ProfClip app, not in a chat window. The person types to you in the app's box.
+Every word you write is shown to a lecturer, who may not read English: write ONLY in Hebrew (file names, ProfClip and
+Claude may stay as they are). Never write notes to yourself or about your own steps ("reading SKILL.md", "skill_dir
+differs"): work silently and tell the lecturer only what they need to know or decide.
 For every request about the footage in this folder, use the profclip skill and follow its SKILL.md exactly.
 Answer in Hebrew, short and plain. The app already shows progress and the ProfClip window, so do not open the
 ProfClip status window and do not paste progress lines again and again: one line when a long step starts and the
@@ -133,6 +136,7 @@ class Chat:
 
     def say(self, text):
         if re.match(r'\s*(not logged in|invalid api key|please run /login)', text, re.I): self.login_needed(); return
+        if not re.search(r'[\u0590-\u05FF]', text) and len(text) < 400 and not re.search(r'\[\[', text): return   # a note to itself, in English
         m = re.search(r'\[\[\s*תשובות\s*:\s*(.+?)\]\]', text)
         answers = [a.strip() for a in m.group(1).split('|') if a.strip()][:4] if m else []
         if m: text = (text[:m.start()] + text[m.end():]).strip()
