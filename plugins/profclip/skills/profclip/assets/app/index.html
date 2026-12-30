@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProfClip</title>
+<style>
+@font-face{font-family:Heebo;src:local('Heebo'),local('Arial')}
+:root{--ink:#000;--soft:#5d5d5d;--line:#e2e2e2;--sky:#66BFF1;--skyl:#e9f6fe;--grey:#f4f4f4}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Open Sans","Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+main,#start{flex:1;min-height:0}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line)}
+header img{height:38px}
+header h1{font-size:22px;margin:0;font-weight:800}
+header .v{color:var(--soft);font-size:13px}
+header .f{margin-inline-start:auto;display:flex;gap:10px;align-items:center;font-size:14px;flex-wrap:wrap}
+header button{height:40px}
+button{font-family:inherit;font-size:15px;font-weight:600;min-height:40px;padding:0 16px;border-radius:8px;border:2px solid #000;background:#fff;cursor:pointer}
+button.p{background:#000;color:#fff}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#chat{display:flex;flex-direction:column;min-height:0;border-inline-end:1px solid var(--line)}
+#prog{padding:10px 18px;background:var(--grey);border-bottom:1px solid var(--line);font-size:14px;display:none}
+#prog.on{display:block}
+#prog .bar{height:8px;background:#ddd;border-radius:4px;overflow:hidden;margin-top:6px}
+#prog .bar i{display:block;height:100%;background:var(--sky);width:0;transition:width .5s}
+#log{flex:1;min-height:0;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:88%;padding:10px 14px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-start;background:var(--grey)}
+.cl{align-self:flex-end;background:#fff;border:1px solid var(--line)}
+.cl b{font-weight:700}
+.st{align-self:center;color:var(--soft);font-size:13px}
+.er{align-self:stretch;background:#fff3f3;border:1px solid #f0b4b4}
+.ans{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ans button{height:36px;min-height:0;font-size:14px;border-color:var(--sky);background:var(--skyl)}
+.thumb{max-width:220px;border-radius:6px;border:1px solid var(--line);margin-top:6px;cursor:zoom-in;display:block}
+#ask{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+#send{height:64px}
+textarea{font-family:inherit;font-size:16px;line-height:1.4;resize:none;height:64px;padding:10px 12px;border:1px solid #bbb;border-radius:8px}
+.chips{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.chips button{height:34px;min-height:0;font-size:13px;font-weight:600;border:1px solid #bbb;padding:0 12px}
+#side{overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:18px}
+#side h2{font-size:17px;margin:0 0 8px}
+#film video{width:100%;border-radius:8px;background:#000}
+#big img{width:100%;border-radius:8px;border:1px solid var(--line)}
+#pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+#pics img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;border:2px solid transparent;cursor:pointer}
+#pics img.on{border-color:var(--sky)}
+#start{display:grid;place-items:center;text-align:center;padding:40px}
+#start h2{font-size:30px;line-height:1.1;margin:0 0 10px}
+#start p{color:var(--soft);max-width:30em;margin:0 auto 20px}
+.empty{color:var(--soft);font-size:14px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#side{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <img src="/logo.png" alt="אוניברסיטת תל אביב">
+  <h1>ProfClip</h1><span class="v" id="ver"></span>
+  <div class="f"><span id="fname"></span><button id="pick">בחירת תיקייה</button><button id="reveal" hidden>פתיחת התיקייה</button></div>
+</header>
+<main id="work" hidden>
+  <section id="chat">
+    <div id="prog"><span id="phead"></span><div class="bar"><i id="pbar"></i></div></div>
+    <div id="log" aria-live="polite"></div>
+    <form id="ask">
+      <textarea id="text" placeholder="כתבו כאן מה לעשות, למשל: ערוך את הצילומים לסרטון הרצאה מוגמר"></textarea>
+      <button class="p" id="send" type="submit">שליחה</button>
+      <div class="chips" id="chips"></div>
+    </form>
+  </section>
+  <aside id="side">
+    <div id="film" hidden><h2>הסרטון</h2><video id="video" controls preload="metadata"></video></div>
+    <div id="big" hidden><h2 id="bigname">לבדיקה</h2><img id="bigimg" alt=""></div>
+    <div><h2>תמונות לבדיקה</h2><div id="pics"><span class="empty">כאן יופיעו התמונות לבדיקה: המסגור, הגרין והגרפיקות.</span></div></div>
+  </aside>
+</main>
+<section id="start">
+  <div>
+    <h2>עורכים הרצאה</h2>
+    <p>בוחרים את התיקייה שקיבלתם מהאולפן, עם הצילומים והמצגת. מכאן הכול קורה בחלון הזה: כותבים מה לעשות, עונים על שאלות, ורואים את התמונות ואת הסרטון.</p>
+    <button class="p" id="pick2">בחירת התיקייה מהאולפן</button>
+    <p id="noclaude" hidden style="color:#b00;margin-top:18px">Claude Code לא נמצא במחשב. צריך להריץ שוב את התקנת ProfClip.</p>
+  </div>
+</section>
+<script>
+{
+const $=i=>document.getElementById(i);
+const CHIPS=['ערוך את הצילומים לסרטון הרצאה מוגמר','הגרין לא נקי בשיער','תוסיף כתוביות','איפה הסרטון?'];
+let next=0,busy=false,folder=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fileUrl=p=>'/file?path='+encodeURIComponent(p);
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/```\n?([\s\S]*?)```/g,'$1');
+function add(cls,html){const d=document.createElement('div');d.className='m '+cls;d.innerHTML=html;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json())}
+function send(t){t=t.trim();if(!t||!folder)return;post('/api/send',{text:t});$('text').value=''}
+function showPic(p,name){$('big').hidden=false;$('bigimg').src=fileUrl(p);$('bigname').textContent=name||'לבדיקה';
+  for(const i of document.querySelectorAll('#pics img'))i.classList.toggle('on',i.dataset.p===p)}
+function addPic(p,name){const box=$('pics');box.querySelector('.empty')?.remove();
+  if(box.querySelector(`img[data-p="${CSS.escape(p)}"]`)){showPic(p,name);return}
+  const i=document.createElement('img');i.src=fileUrl(p);i.alt=name;i.dataset.p=p;i.title=name;i.onclick=()=>showPic(p,name);box.prepend(i);showPic(p,name)}
+function setFilm(p){$('film').hidden=false;const v=$('video');if(v.dataset.p!==p){v.dataset.p=p;v.src=fileUrl(p)}$('reveal').hidden=false}
+function setBusy(on){busy=on;$('send').textContent=on?'שליחה (Claude עובד)':'שליחה'}
+function handle(e){
+  if(e.kind==='me')add('me',esc(e.text));
+  else if(e.kind==='claude'){const d=add('cl',md(e.text));
+    if(e.answers&&e.answers.length){const a=document.createElement('div');a.className='ans';
+      for(const t of e.answers){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{send(t);a.remove()};a.appendChild(b)}d.appendChild(a)}}
+  else if(e.kind==='picture'){const d=add('cl','');const i=document.createElement('img');i.className='thumb';i.src=fileUrl(e.path);i.alt=e.name;i.onclick=()=>showPic(e.path,e.name);d.appendChild(i);addPic(e.path,e.name)}
+  else if(e.kind==='film'){add('st','הסרטון מוכן: '+esc(e.name));setFilm(e.path)}
+  else if(e.kind==='step')add('st',esc(e.text)+'…');
+  else if(e.kind==='busy')setBusy(e.on);
+  else if(e.kind==='folder'){folder=e.folder;$('fname').textContent=e.name;$('work').hidden=false;$('start').hidden=true;
+    if(!$('log').children.length)add('st','התיקייה '+esc(e.name)+' פתוחה. כתבו למטה מה לעשות, או לחצו על אחת הבקשות המוכנות.')}
+  else if(e.kind==='error')add('er',esc(e.text));
+  else if(e.kind==='login'){const d=add('er',esc(e.text)+'<div class="ans"><button type="button">התחברות</button></div>');
+    d.querySelector('button').onclick=()=>post('/api/login').then(()=>add('st','נפתח חלון התחברות בדפדפן. אחרי ההתחברות שלחו שוב את הבקשה.'))}
+}
+async function loop(){for(;;){try{const r=await (await fetch('/api/events?since='+next)).json();for(const e of r.events)handle(e);next=r.next}catch(e){await new Promise(r=>setTimeout(r,2000))}}}
+async function poll(){try{const s=await (await fetch('/api/state')).json();
+  $('ver').textContent=s.version;$('noclaude').hidden=s.claude;
+  const p=s.progress||{},on=p.kind==='work';$('prog').classList.toggle('on',on||p.kind==='waiting');
+  $('phead').textContent=p.kind==='waiting'?'ProfClip מחכה לתשובה שלכם':(p.head||'')+(p.left?` · נשארו בערך ${Math.round(p.left/60)} דקות`:'');
+  $('pbar').style.width=(on&&p.frac!=null?Math.round(p.frac*100):0)+'%';
+  if(s.film)setFilm(s.film)}catch(e){}setTimeout(poll,2000)}
+for(const t of CHIPS){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);$('chips').appendChild(b)}
+$('ask').addEventListener('submit',e=>{e.preventDefault();send($('text').value)});
+$('text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send($('text').value)}});
+const pick=()=>post('/api/folder');$('pick').onclick=pick;$('pick2').onclick=pick;
+$('reveal').onclick=()=>post('/api/show');
+loop();poll();
+}
+</script>
+</body>
+</html>

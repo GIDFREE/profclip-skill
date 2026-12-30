@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>ProfClip</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;
+ background:#fff;color:#000;font-family:"Segoe UI","Open Sans",Arial,sans-serif;text-align:center}
+.logo{height:62px;max-width:90%}
+.name{font-size:62px;font-weight:700;line-height:1.05}
+.rule{width:120px;height:5px;background:#66BFF1}
+.state{display:flex;align-items:center;justify-content:center;gap:12px;font-size:27px;font-weight:700;margin-top:8px}
+.dot{flex:none;width:16px;height:16px;border-radius:50%;background:#66BFF1}
+.work .dot{animation:p 1.4s ease-in-out infinite}
+.good .dot{background:#1E9E5A}.bad .dot{background:#C8372D}.wait .dot{background:#E39A12;width:20px;height:20px}
+@keyframes p{50%{opacity:.25;transform:scale(.7)}}
+.step{font-size:20px;line-height:1.45;max-width:27em}
+.bar{width:min(400px,90%);height:12px;border-radius:6px;background:#E6EEF3;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:6px;background:#66BFF1;transition:width .8s}
+.bar.any i{width:30%;animation:m 2.2s ease-in-out infinite alternate;transition:none}
+@keyframes m{from{transform:translateX(0)}to{transform:translateX(-233%)}}
+.num{font-size:18px;font-weight:600;min-height:1.4em}
+.film{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
+.path{font-size:15px;line-height:1.5;color:#333;overflow-wrap:anywhere;user-select:all;max-width:32em}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.acts a,.acts button{font:600 17px/1 "Segoe UI","Open Sans",Arial,sans-serif;padding:12px 20px;border-radius:8px;border:2px solid #66BFF1;background:#fff;color:#000;text-decoration:none;cursor:pointer}
+.acts a{background:#66BFF1}
+.acts a:focus-visible,.acts button:focus-visible{outline:3px solid #000;outline-offset:2px}
+.foot{font-size:15px;color:#555;line-height:1.6;margin-top:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.work .dot,.bar.any i{animation:none}}
+</style></head><body>
+<img class="logo" alt="הדקנט לחדשנות בהוראה ובלמידה" src="data:image/png;base64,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">
+<div class="name" dir="ltr">ProfClip</div><div class="rule"></div>
+<div id="box" class="work" role="status"><div class="state"><span class="dot"></span><span id="state">ProfClip נפתח...</span></div></div>
+<div class="step" id="step"></div>
+<div class="bar any" id="bar" hidden><i id="fill"></i></div>
+<div class="num" id="num"></div>
+<div class="film" id="film" hidden><div>הסרטון נמצא בתיקייה:</div><div class="path" id="path" dir="ltr"></div>
+<div class="acts"><a id="watch" target="_blank">צפייה בסרטון</a><button id="copy" type="button">העתקת המיקום</button></div></div>
+<div class="foot" id="foot"></div>
+<script>
+// The setup on Windows writes only plain English states and numbers: its Hebrew is here.
+// steps 1-5 of the tools; the one-file installer (ProfClipSetup.exe) adds two before them and writes "of":7
+var SETUP=['','מתקין את Python','מתקין את כלי הווידאו','מתקין את כלי העריכה','מתקין את כלי הגרפיקה','מתקין את מודל התמלול לעברית'];
+var SETUP7=['','מתקין את Claude','מעתיק את ProfClip'].concat(SETUP.slice(1));
+function of(s){return s.of||5}
+function label(s){return (of(s)===7?SETUP7:SETUP)[s.step]||''}
+var last=null,raw='',seen=0,mine=null,setupStart=0,$=function(i){return document.getElementById(i)};
+function mins(s){return s<60?'פחות מדקה':s<90?'דקה':s<5400?Math.round(s/60)+' דקות':(s/3600).toFixed(1)+' שעות'}
+function approx(s){return s<60?mins(s):'בערך '+mins(s)}
+function clock(ms){return new Date(ms).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function profclip(s){
+  var r=JSON.stringify(s); if(r!==raw){raw=r;seen=s.t?s.t*1000:Date.now()}
+  if(s.kind==='setup'&&!setupStart)setupStart=Date.now();
+  if(mine===null)mine=s.window; last=s;
+}
+function set(cls,state,step,frac,num,foot){
+  $('box').className=cls;$('state').textContent=state;$('step').textContent=step||'';$('num').textContent=num||'';$('foot').textContent=foot||'';
+  $('film').hidden=true;$('bar').hidden=frac===undefined;$('bar').className='bar'+(frac===null?' any':'');$('fill').style.width=frac==null?'':Math.round(frac*100)+'%';
+  document.title=(typeof frac==='number'?Math.round(frac*100)+'% · ':'')+state;
+}
+function place(t){                                       // each folder by itself, so Hebrew names do not change places
+  var p=$('path'); if(p.textContent===t)return; p.textContent='';
+  t.split(/([\\/])/).forEach(function(x){var e=document.createElement(/^[\\/]$/.test(x)?'span':'bdi');e.textContent=x;p.appendChild(e)});
+}
+function draw(){
+  var s=last,now=Date.now(); if(!s)return;
+  if(s.window!==mine){set('good','נפתח חלון חדש של ProfClip','אפשר לסגור את החלון הזה.');window.close();return}
+  var quiet=now-seen,sign='עדכון אחרון: '+clock(seen),ver=s.version?' · גרסה \u200e'+s.version:'';
+  if(s.kind==='setup'){
+    if(quiet>12*60000)return set('bad','אין עדכון כבר '+mins(quiet/1000),of(s)===7?'ייתכן שההתקנה נעצרה. אפשר לסגור את החלון ולפתוח שוב את ProfClipSetup.':'ייתכן שההתקנה נעצרה. כתבו בשיחה עם Claude: "מה מצב ההתקנה?"',undefined,'',sign);
+    return set('work','ProfClip מתקין את עצמו','שלב '+s.step+' מתוך '+of(s)+': '+label(s),(s.step-1)/of(s),'עברו '+mins((now-setupStart)/1000)+' · בדרך כלל 10 עד 20 דקות בסך הכול',
+      'התקנה חד-פעמית. אפשר להמשיך להשתמש במחשב, ולא לכבות אותו.');
+  }
+  if(s.kind==='setup_failed')return set('bad','ההתקנה נעצרה','היא נעצרה בשלב '+s.step+' מתוך '+of(s)+': '+label(s)+(of(s)===7?'. בודקים שהמחשב מחובר לאינטרנט ופותחים שוב את ProfClipSetup: מה שכבר הותקן לא יותקן שוב.':'. ההמשך בשיחה עם Claude.'),undefined,'',sign+(of(s)===7?' · פרטים לתמיכה: .profclip\\setup\\install.log':''));
+  if(s.kind==='work'){
+    if(quiet>90000)return set('bad','אין עדכון כבר '+mins(quiet/1000),'ייתכן שהמחשב היה במצב שינה או שהעבודה נעצרה. אם זה לא משתנה תוך דקה, כתבו בשיחה עם Claude: "מה המצב?"',undefined,'',sign);
+    var n=s.frac==null?'':Math.round(s.frac*100)+'% · ';
+    n+='עברו '+mins(now/1000-s.started); if(s.left!=null)n+=' · נשארו '+approx(s.left)+' בשלב הזה';
+    return set('work','ProfClip מותקן ועובד כרגע',s.head,s.frac==null?null:s.frac,n,(s.title?s.title+' · ':'')+sign+ver);
+  }
+  if(s.kind==='done'){
+    set('good','הסרטון מוכן',(s.file||'').replace(/\.mp4$/i,''),undefined,'','לשינויים כתבו בשיחה עם Claude.'+ver);
+    if(s.folder){place(s.folder);$('watch').href=s.url;$('film').hidden=false}
+    return;
+  }
+  if(s.kind==='failed')return set('bad','השלב נעצר',(s.head?s.head+'. ':'')+'ההמשך בשיחה עם Claude.',undefined,'',sign+ver);
+  // a question is open in the conversation: true however long it takes, so never "stopped"
+  if(s.kind==='waiting')return set('wait','ProfClip מחכה לתשובה שלך',(s.head||'יש שאלה')+'. עונים בשיחה עם Claude.',undefined,'','שום דבר לא רץ עכשיו, והכול שמור.'+ver);
+  // ready (the setup has ended) and idle (between two steps)
+  if(s.kind==='idle'&&quiet>180000&&quiet<=3600000)return set('wait','ProfClip לא מריץ עכשיו שום שלב','כדאי להציץ בשיחה עם Claude: אולי יש שם שאלה שמחכה לתשובה.',undefined,'',sign+ver);
+  if(quiet>3600000)return set('good','ProfClip מותקן','אין עבודה שרצה עכשיו.',undefined,'',ver.slice(3));
+  if(s.kind==='ready'&&of(s)===7){setTimeout(function(){window.close()},8000);return set('good','ProfClip מותקן','חלון ProfClip נפתח עכשיו. מעכשיו פותחים אותו מהסמל ProfClip בשולחן העבודה.',1,'','החלון הזה ייסגר מעצמו.')}
+  set('good','ProfClip מותקן ועובד',s.kind==='ready'?'ההתקנה הסתיימה בהצלחה. חלון ProfClip נפתח עכשיו, ומעכשיו פותחים אותו מהסמל ProfClip בשולחן העבודה.':'Claude מכין את השלב הבא.',undefined,'',ver.slice(3));
+}
+function poll(){
+  var e=document.createElement('script');e.src='status.js?'+Date.now();e.onload=e.onerror=function(){e.remove();draw()};document.body.appendChild(e);
+}
+// a page may not open a folder of the computer (ProfClip opens it itself at the end): its place can be copied
+$('copy').onclick=function(){
+  var b=this,t=$('path').textContent,said=function(ok){b.textContent=ok?'המיקום הועתק':'סמנו את המיקום והעתיקו';setTimeout(function(){b.textContent='העתקת המיקום'},2500)};
+  var old=function(){var r=document.createRange(),g=getSelection();r.selectNodeContents($('path'));g.removeAllRanges();g.addRange(r);said(document.execCommand('copy'))};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){said(true)},old);else old();
+};
+// an Edge that already runs may ignore the size it was asked for; in an ordinary tab this does nothing
+try{if(window.outerWidth>700||window.outerHeight>820)window.resizeTo(560,680)}catch(e){}
+poll();setInterval(poll,2000);
+</script></body></html>

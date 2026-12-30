@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+profclip_out/
+*.mp4
+*.mov
+*.mxf
+*.wav
+*.tar.bz2
+profclip-models/
+.DS_Store
+profclip.skill
+plugins/profclip/skills/profclip/models/

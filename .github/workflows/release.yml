@@ -1,0 +1,28 @@
+# Every push to main rebuilds the one download: release "latest" always holds the current version, and only it.
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the version is the same everywhere
+        run: ./check_version.sh
+      - name: Build the files
+        run: |
+          sudo apt-get install -y -q nsis
+          ./build_skill.sh "$PWD/profclip.skill"
+          python3 build_installer.py ProfClip-installer.zip --exe ProfClipSetup.exe
+      - name: Replace the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(./check_version.sh)
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest ProfClipSetup.exe profclip.skill ProfClip-installer.zip --target "$GITHUB_SHA" --latest \
+            --title "ProfClip $V" --notes "הגרסה היחידה להפצה. הקבצים כאן נבנים מחדש בכל עדכון של main."

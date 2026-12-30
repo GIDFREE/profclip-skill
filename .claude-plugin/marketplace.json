@@ -1,0 +1,14 @@
+{
+  "name": "dekanat-tau",
+  "description": "כלי הדקנט לחדשנות בהוראה ובלמידה, אוניברסיטת תל אביב",
+  "owner": {
+    "name": "Gidon Freedman"
+  },
+  "plugins": [
+    {
+      "name": "profclip",
+      "source": "./plugins/profclip",
+      "description": "עריכת הרצאות שצולמו באולפן הדקנט לסרטון מוגמר"
+    }
+  ]
+}

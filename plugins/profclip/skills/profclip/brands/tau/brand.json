@@ -1,0 +1,190 @@
+{
+  "name": "אוניברסיטת תל אביב",
+  "name_en": "Tel Aviv University",
+  "source": "TAU brand book (TAU BrandBook_LRZ.pdf) and the logo download page of the university's graphic design unit",
+  "logo_page": "https://finance.tau.ac.il/graphics/gellery-TAU_logo_download_2493_2811",
+  "logo_base": "https://finance.tau.ac.il/sites/finance.tau.ac.il/files/media_server/graphic-design/TAU%20NEW%20LOGO/",
+  "logos": {
+    "he": {
+      "on_light": [
+        "he_on_light.png",
+        "HEB_BW.png"
+      ],
+      "on_dark": [
+        "he_on_dark.png",
+        "TAU%20Logo%20Neg.png"
+      ]
+    },
+    "en": {
+      "on_light": [
+        "en_on_light.png",
+        "Eng_BW.png"
+      ],
+      "on_dark": [
+        "en_on_dark.png",
+        "TAU%20Logo_Eng_BW_Neg.png"
+      ]
+    },
+    "he_en": {
+      "on_light": [
+        "he_en_on_light.png",
+        "HEB_bold.png"
+      ],
+      "on_dark": [
+        "he_en_on_dark.png",
+        "TAU%20ENG%2BHEB_bold%20Logo%20NEG.png"
+      ]
+    }
+  },
+  "font": "../../fonts/OpenSans.ttf",
+  "rules": [
+    "The university logo is on every video, in a corner, at least 100 px wide on screen.",
+    "Black logo on light backgrounds, the white (negative) logo on dark backgrounds and on photos. Never recolour, stretch, rotate or make it see-through, and never put it on a coloured field.",
+    "Brand colours are black and TAU light blue (#66BFF1, Pantone 306); greys come from black only. Light blue is for highlights and small accents, never the main colour.",
+    "Typeface: Open Sans (Hebrew and Latin) for screen; Arial only in Office files.",
+    "Only faculties have their own logo, made with the university's branding team. A department, school or course has no logo of its own: show its name as text (title card, name tag) instead."
+  ],
+  "styles": {
+    "dekanat": {
+      "label": "הדקנט: לבן, שחור ותכלת",
+      "about": "The Dekanat's real look and the default: clean white background, black titles, TAU light blue accents.",
+      "dark": "#000000",
+      "accent": "#66BFF1",
+      "cream": "#FFFFFF",
+      "background": "clean"
+    },
+    "tau": {
+      "label": "תל אביב רשמי: אפור בהיר, שחור ותכלת",
+      "about": "The brand book look: clean light grey background, black titles, TAU light blue accents. Safe for any course.",
+      "dark": "#000000",
+      "accent": "#66BFF1",
+      "cream": "#F2F2F2",
+      "background": "clean"
+    },
+    "tau_grid": {
+      "label": "תל אביב עם רשת עדינה",
+      "about": "Brand colours on a faint grid paper background; a little more texture behind the lecturer.",
+      "dark": "#1A1A1A",
+      "accent": "#66BFF1",
+      "cream": "#F4F4F4",
+      "background": "dekanat"
+    },
+    "tau_blueprint": {
+      "label": "תל אביב, שרטוט עירוני",
+      "about": "Brand colours on a light street-plan background. Suits engineering, architecture, exact sciences, urban studies.",
+      "dark": "#000000",
+      "accent": "#66BFF1",
+      "cream": "#F4F4F1",
+      "background": "city"
+    },
+    "tau_international": {
+      "label": "TAU International",
+      "about": "The international school palette: deep blue-black, bright blue, cool grey. For courses taught in English.",
+      "dark": "#081D27",
+      "accent": "#00C0F3",
+      "cream": "#E1E2E3",
+      "background": "clean",
+      "logo_language": "en"
+    },
+    "dekanat_classic": {
+      "label": "סטודיו הדקנט הקלאסי: כחול כהה, כתום, שמנת",
+      "about": "The studio's earlier look (navy, orange, cream with a faint grid). Not the university brand book.",
+      "dark": "#0F1F3D",
+      "accent": "#E8743B",
+      "cream": "#F6F1E7",
+      "background": "dekanat"
+    },
+    "demo_black": {
+      "label": "שחור עם קשתות (סרטון ההדגמה בלבד)",
+      "about": "Made for one demo video. NOT the Dekanat's branding: never suggest it, use it only when asked for a black background by name.",
+      "dark": "#000000",
+      "accent": "#00C0F3",
+      "cream": "#F6F1E7",
+      "background": "black"
+    }
+  },
+  "suggest": [
+    {
+      "match": [
+        "הנדסה",
+        "engineering",
+        "מדעים מדויקים",
+        "exact sciences",
+        "מדעי המחשב",
+        "computer",
+        "ארכיטקטורה",
+        "architecture",
+        "פיזיקה",
+        "physics",
+        "מתמטיקה",
+        "math"
+      ],
+      "styles": [
+        "dekanat",
+        "tau_blueprint",
+        "tau",
+        "tau_grid"
+      ]
+    },
+    {
+      "match": [
+        "רפואה",
+        "medicine",
+        "מדעי החיים",
+        "life sciences",
+        "בריאות",
+        "health",
+        "ביולוגיה",
+        "biology",
+        "מוח",
+        "neuro"
+      ],
+      "styles": [
+        "dekanat",
+        "tau",
+        "tau_grid",
+        "dekanat_classic"
+      ]
+    },
+    {
+      "match": [
+        "מדעי הרוח",
+        "humanities",
+        "אמנויות",
+        "arts",
+        "משפטים",
+        "law",
+        "מדעי החברה",
+        "social sciences",
+        "ניהול",
+        "management",
+        "חינוך",
+        "education"
+      ],
+      "styles": [
+        "dekanat",
+        "tau_grid",
+        "tau",
+        "dekanat_classic"
+      ]
+    },
+    {
+      "match": [
+        "international",
+        "בינלאומי",
+        "english",
+        "אנגלית"
+      ],
+      "styles": [
+        "tau_international",
+        "dekanat",
+        "tau"
+      ]
+    }
+  ],
+  "default_styles": [
+    "dekanat",
+    "tau",
+    "tau_grid"
+  ]
+}
