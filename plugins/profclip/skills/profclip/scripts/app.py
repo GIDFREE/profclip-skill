@@ -19,7 +19,7 @@ PAGE = os.path.join(SKILL, 'assets', 'app', 'index.html')
 sys.path.insert(0, HERE)
 import project, window
 
-TOOLS = 'Bash Read Write Edit Glob Grep WebFetch TodoWrite'
+TOOLS = 'Bash PowerShell Read Write Edit Glob Grep WebFetch TodoWrite'   # on Windows Claude Code runs commands with PowerShell
 RULES = """You are running inside the ProfClip app, not in a chat window. The person types to you in the app's box.
 For every request about the footage in this folder, use the profclip skill and follow its SKILL.md exactly.
 Answer in Hebrew, short and plain. The app already shows progress and the ProfClip window, so do not open the
@@ -42,7 +42,7 @@ class Chat:
     """One Claude Code conversation for one folder, kept open while the app runs."""
     def __init__(self):
         self.folder = None; self.proc = None; self.events = []; self.cond = threading.Condition(); self.busy = False
-        self.pictures = []; self.film = None; self.lock = threading.Lock()
+        self.pictures = []; self.film = None; self.lock = threading.Lock(); self.last = self.waiting = None; self.asked_login = False
 
     def emit(self, **e):
         with self.cond:
@@ -87,12 +87,14 @@ class Chat:
         threading.Thread(target=self.read_err, args=(self.proc,), daemon=True).start()
         return True
 
-    def send(self, text):
+    def send(self, text, again=False):
         with self.lock:
             if not self.folder: return
             if not self.proc or self.proc.poll() is not None:
                 if not self.start(): return
-            self.emit(kind='me', text=text); self.busy = True; self.emit(kind='busy', on=True)
+            self.last = text
+            if not again: self.emit(kind='me', text=text)
+            self.busy = True; self.emit(kind='busy', on=True)
             msg = dict(type='user', message=dict(role='user', content=[dict(type='text', text=text)]))
             try: self.proc.stdin.write(json.dumps(msg, ensure_ascii=False) + '\n'); self.proc.stdin.flush()
             except Exception as ex: self.emit(kind='error', text=f'Claude לא עונה ({ex}). נסו שוב.'); self.proc = None
@@ -111,8 +113,8 @@ class Chat:
                 self.busy = False; self.emit(kind='busy', on=False)
                 if m.get('is_error') or m.get('subtype', 'success') != 'success':
                     txt = str(m.get('result') or m.get('subtype') or '')
-                    if re.search(r'log ?in|auth|api key|credential', txt, re.I):
-                        self.emit(kind='login', text='צריך להתחבר לחשבון Claude פעם אחת במחשב הזה.')
+                    if re.search(r'log(ged)? ?in|auth|api key|credential', txt, re.I):
+                        self.login_needed()
                     else: self.emit(kind='error', text='העבודה נעצרה: ' + txt[:300])
                 self.save()
         self.busy = False; self.emit(kind='busy', on=False)
@@ -122,10 +124,15 @@ class Chat:
         for line in proc.stderr: tail = (tail + [line.strip()])[-5:]
         if proc.returncode not in (0, None) and any(tail):
             txt = ' '.join(tail)
-            if re.search(r'log ?in|auth|api key|credential', txt, re.I): self.emit(kind='login', text='צריך להתחבר לחשבון Claude פעם אחת במחשב הזה.')
+            if re.search(r'log(ged)? ?in|auth|api key|credential', txt, re.I): self.login_needed()
             else: self.emit(kind='error', text='Claude נעצר: ' + txt[-300:])
 
+    def login_needed(self):
+        if self.waiting is None: self.waiting = self.last
+        if not self.asked_login: self.asked_login = True; self.emit(kind='login', text=LOGIN)
+
     def say(self, text):
+        if re.match(r'\s*(not logged in|invalid api key|please run /login)', text, re.I): self.login_needed(); return
         m = re.search(r'\[\[\s*תשובות\s*:\s*(.+?)\]\]', text)
         answers = [a.strip() for a in m.group(1).split('|') if a.strip()][:4] if m else []
         if m: text = (text[:m.start()] + text[m.end():]).strip()
@@ -173,9 +180,46 @@ def pick_folder():
     except Exception: return ''
 
 
-def login():
+def logged_in():
+    """True, False, or None when it cannot be told (no Claude Code, or an old one without "auth status")."""
     exe = claude_exe()
-    if exe: subprocess.Popen([exe, 'auth', 'login'], stdin=subprocess.DEVNULL)
+    if not exe: return None
+    try:
+        r = subprocess.run([exe, 'auth', 'status'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30,
+                           stdin=subprocess.DEVNULL, **(dict(creationflags=0x08000000) if sys.platform == 'win32' else {}))
+    except Exception: return None
+    out = (r.stdout or '') + (r.stderr or '')
+    if re.search(r'loggedIn"?\s*:\s*true', out, re.I): return True
+    if re.search(r'loggedIn"?\s*:\s*false|not logged in', out, re.I): return False
+    return None
+
+
+def login():
+    """Opens the sign-in page in the browser, then watches until the person is signed in, and sends again what waited."""
+    exe = claude_exe()
+    if not exe: return
+    subprocess.Popen([exe, 'auth', 'login'], stdin=subprocess.DEVNULL,
+                     **(dict(creationflags=0x08000000) if sys.platform == 'win32' else {}))
+    def watch():
+        for _ in range(200):                                  # up to 10 minutes
+            time.sleep(3)
+            if logged_in():
+                CHAT.emit(kind='note', text='מחוברים לחשבון Claude. מעכשיו זה לא יידרש שוב במחשב הזה.')
+                CHAT.asked_login = False
+                if CHAT.waiting:
+                    t, CHAT.waiting = CHAT.waiting, None
+                    if CHAT.proc and CHAT.proc.poll() is None: CHAT.proc.kill()
+                    CHAT.proc = None; CHAT.send(t, again=True)
+                return
+    threading.Thread(target=watch, daemon=True).start()
+
+
+def check_login():
+    if logged_in() is False: CHAT.asked_login = False; CHAT.login_needed()
+
+
+LOGIN = ('פעם אחת בלבד במחשב הזה: מתחברים לחשבון Claude. בלחיצה על הכפתור נפתח דפדפן. נכנסים בו עם החשבון שבו משתמשים '
+         'ב-Claude (למשל Continue with Google, עם חשבון האוניברסיטה) ולוחצים Authorize. אחרי זה ProfClip ממשיך לבד.')
 
 
 def state():
@@ -247,7 +291,7 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path); b = self.body()
         if u.path == '/api/folder':
             f = b.get('folder') or pick_folder()
-            if f and os.path.isdir(f): CHAT.open(f); self.js(dict(ok=True, folder=CHAT.folder))
+            if f and os.path.isdir(f): CHAT.open(f); threading.Thread(target=check_login, daemon=True).start(); self.js(dict(ok=True, folder=CHAT.folder))
             else: self.js(dict(ok=False))
         elif u.path == '/api/send':
             t = (b.get('text') or '').strip()
@@ -279,7 +323,7 @@ def open_window(url):
 def main(folder=None, port=None, no_window=False):
     srv = ThreadingHTTPServer(('127.0.0.1', int(port if port is not None else os.environ.get('PROFCLIP_APP_PORT') or 0)), H)
     url = f'http://127.0.0.1:{srv.server_address[1]}/'
-    if folder and os.path.isdir(folder): CHAT.open(folder)
+    if folder and os.path.isdir(folder): CHAT.open(folder); threading.Thread(target=check_login, daemon=True).start()
     print('ProfClip app:', url, flush=True)
     if not no_window: open_window(url)
     try: srv.serve_forever()

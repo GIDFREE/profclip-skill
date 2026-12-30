@@ -120,7 +120,7 @@ function handle(e){
     if(!$('log').children.length)add('st','התיקייה '+esc(e.name)+' פתוחה. כתבו למטה מה לעשות, או לחצו על אחת הבקשות המוכנות.')}
   else if(e.kind==='error')add('er',esc(e.text));
   else if(e.kind==='login'){const d=add('er',esc(e.text)+'<div class="ans"><button type="button">התחברות</button></div>');
-    d.querySelector('button').onclick=()=>post('/api/login').then(()=>add('st','נפתח חלון התחברות בדפדפן. אחרי ההתחברות שלחו שוב את הבקשה.'))}
+    d.querySelector('button').onclick=()=>post('/api/login').then(()=>add('st','נפתח דפדפן להתחברות. אחרי שלוחצים שם Authorize, ProfClip ממשיך לבד.'))}
 }
 async function loop(){for(;;){try{const r=await (await fetch('/api/events?since='+next)).json();for(const e of r.events)handle(e);next=r.next}catch(e){await new Promise(r=>setTimeout(r,2000))}}}
 async function poll(){try{const s=await (await fetch('/api/state')).json();
